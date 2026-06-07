@@ -1,0 +1,146 @@
+server:
+    bind:
+        host: 0.0.0.0
+        port: 5000
+    url: http://localhost:5000
+    mimetype: application/json; charset=UTF-8
+    encoding: utf-8
+    language: en-US
+    cors: true
+    pretty_print: true
+    limit: 10
+    map:
+        url: https://tile.openstreetmap.org/{z}/{x}/{y}.png
+        attribution: '&copy; <a href="https://openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+    limits:
+        default_items: 10
+        max_items: 100
+
+logging:
+    level: ERROR
+
+metadata:
+    identification:
+        title: DBSM
+        description: Serving pygeoapi with PostGIS dbsm database
+        keywords:
+            - geospatial
+            - buildings
+        keywords_type: theme
+        terms_of_service: https://creativecommons.org/licenses/by/4.0/
+        url: http://localhost:5000
+    license:
+        name: CC-BY 4.0
+        url: https://creativecommons.org/licenses/by/4.0/
+    provider:
+        name: Your Name
+        url: http://localhost:5000
+    contact:
+        name: Your Name
+        position: Developer
+        email: your@email.com
+
+# Define the anchor once at the top of the file (outside of resources)
+x-postgresql-connection: &pg_conn
+    host: localhost
+    port: 5432
+    dbname: dbsm
+    user: postgres
+    password: antarone
+    search_path: [public]
+
+x-statistics-connection: &stats_conn
+    <<: *pg_conn        # inherit everything from pg_conn
+    search_path: [dbsm_stats]     # override only search_path
+
+resources:
+    dbsm_cyprus:                        # collection id — appears in the URL
+            type: collection
+            title: Cyprus
+            description: Cypriot buildings
+            keywords:
+                - buildings
+            links:
+               - rel: http://www.opengis.net/def/rel/ogc/1.0/tiled-features
+                 type: application/vnd.mapbox-vector-tile
+                 title: Malta Vector Tiles (pg_tileserv)
+                 href: http://localhost:7800/public.dbsm_malta/{z}/{x}/{y}.pbf
+                 hreflang: en-US
+            extents:
+                spatial:
+                    bbox: [32.26, 34.57, 34.0, 35.17]  # tighten this to your data extent
+                    crs: http://www.opengis.net/def/crs/OGC/1.3/CRS84
+            providers:
+                - type: feature
+                  name: PostgreSQL
+                  data: *pg_conn
+                  table: dbsm_cyprus     # exact table name in PostgreSQL
+                  id_field: unique_id             # your primary key column
+                  geom_field: geom     # your geometry column name
+                  storage_crs: http://www.opengis.net/def/crs/EPSG/0/3035
+    dbsm_malta:                        # collection id — appears in the URL
+        type: collection
+        title: Malta
+        description: Malta buildings
+        keywords:
+            - buildings
+        links:
+            - rel: http://www.opengis.net/def/rel/ogc/1.0/tiled-features
+              type: application/vnd.mapbox-vector-tile
+              title: Malta Vector Tiles (pg_tileserv)
+              href: http://localhost:7800/public.dbsm_malta/{z}/{x}/{y}.pbf
+              hreflang: en-US
+        extents:
+            spatial:
+                bbox: [14.18, 35.80, 14.58, 36.09]  # tighten this to your data extent
+                crs: http://www.opengis.net/def/crs/OGC/1.3/CRS84
+        providers:
+            - type: feature
+              name: PostgreSQL
+              data: *pg_conn
+              table: dbsm_malta     # exact table name in PostgreSQL
+              id_field: unique_id             # your primary key column
+              geom_field: geom     # your geometry column name
+              storage_crs: http://www.opengis.net/def/crs/EPSG/0/3035
+    dbsm_austria:                        # collection id — appears in the URL
+        type: collection
+        title: Austria
+        description: Austrian buildings
+        keywords:
+            - buildings
+        links:
+            - rel: http://www.opengis.net/def/rel/ogc/1.0/tiled-features
+              type: application/vnd.mapbox-vector-tile
+              title: Malta Vector Tiles (pg_tileserv)
+              href: http://localhost:7800/public.dbsm_malta/{z}/{x}/{y}.pbf
+              hreflang: en-US
+        extents:
+            spatial:
+                bbox: [9.48, 46.43, 16.98, 49.04]  # tighten this to your data extent
+                crs: http://www.opengis.net/def/crs/OGC/1.3/CRS84
+        providers:
+            - type: feature
+              name: PostgreSQL
+              data: *pg_conn
+              table: dbsm_austria     # exact table name in PostgreSQL
+              id_field: unique_id             # your primary key column
+              geom_field: geom     # your geometry column name
+              storage_crs: http://www.opengis.net/def/crs/EPSG/0/3035
+    country_stats:                        # collection id — appears in the URL
+        type: collection
+        title: Statistics
+        description: Country statistics
+        keywords:
+            - buildings
+            - statistics
+        links: []
+        extents:
+            spatial:
+                bbox: [-180,-90,180,90]  # tighten this to your data extent
+                crs: http://www.opengis.net/def/crs/OGC/1.3/CRS84
+        providers:
+            - type: record
+              name: PostgreSQL
+              data: *stats_conn
+              table: country_stats     # exact table name in PostgreSQL
+              id_field: id             # your primary key column              

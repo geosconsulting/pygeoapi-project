@@ -1,0 +1,48 @@
+pygeoapi openapi generate $env:PYGEOAPI_CONFIG --output-file $env:PYGEOAPI_OPENAPI
+
+pygeoapi serve
+
+
+$env:PYGEOAPI_CONFIG = "$HOME\PythonProjects\pygeoapi-project\my-config.yml"
+$env:PYGEOAPI_OPENAPI = "$HOME\PythonProjects\pygeoapi-project\my-openapi.yml"
+
+pygeoapi openapi generate $env:PYGEOAPI_CONFIG --output-file $env:PYGEOAPI_OPENAPI
+
+pygeoapi serve
+
+python -m http.server 8080
+
+waitress-serve --listen=0.0.0.0:5000 pygeoapi.wsgi:app
+
+
+Start-Job -Name pg_tileserv -FilePath .\start_pgtileserv.ps1
+Start-Job -Name pygeoapi -FilePath .\start_pygeoapi.ps1
+Start-Job -Name viewer -FilePath .\start_viewer.ps1
+
+Start the jobs:
+Start-Job -Name pg_tileserv -FilePath .\start_pgtileserv.ps1
+Start-Job -Name pygeoapi -FilePath .\start_pygeoapi.ps1
+Start-Job -Name viewer -FilePath .\start_viewer.ps1
+
+Check their status:
+Get-Job
+
+View the logs/output of a specific job:
+Receive-Job -Name pygeoapi -Keep
+
+Stop the jobs when done:
+Get-Job | Stop-Job
+
+
+.\manage_services.ps1 start
+# Or simply: .\manage_services.ps1 (since 'start' is the default action)
+
+.\manage_services.ps1 stop
+
+.\manage_services.ps1 status
+
+.\manage_services.ps1 restart
+
+
+Pygeoapi version: http://localhost:8080/dbsm_geo_viewer.html
+pg_featureserv version: http://localhost:8080/dbsm_geo_viewer_fs.html
