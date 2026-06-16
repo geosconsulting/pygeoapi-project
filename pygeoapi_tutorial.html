@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>pygeoapi × PostGIS — Field Manual</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --surface2: #1a1e28;
+    --border: #252a38;
+    --accent: #00e5a0;
+    --accent2: #4d9fff;
+    --accent3: #ff6b6b;
+    --accent4: #ffc94d;
+    --text: #e2e8f0;
+    --muted: #6b7a99;
+    --code-bg: #0a0c12;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 2.5rem 3rem;
+    display: flex;
+    align-items: flex-end;
+    gap: 2rem;
+    background: linear-gradient(135deg, #0d0f14 60%, #101420);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(8px);
+  }
+  .logo {
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .logo span { color: var(--accent); }
+  .logo em { color: var(--accent2); font-style: normal; }
+  .subtitle {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+
+  /* ─── LAYOUT ─── */
+  .container {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    min-height: calc(100vh - 82px);
+  }
+
+  /* ─── SIDEBAR ─── */
+  nav {
+    border-right: 1px solid var(--border);
+    padding: 2rem 0;
+    position: sticky;
+    top: 82px;
+    height: calc(100vh - 82px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .nav-section {
+    padding: 0.4rem 1.5rem;
+    font-size: 0.65rem;
+    font-family: 'Space Mono', monospace;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-top: 1.2rem;
+    margin-bottom: 0.3rem;
+  }
+  nav a {
+    display: block;
+    padding: 0.5rem 1.5rem;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.85rem;
+    transition: all 0.15s;
+    border-left: 2px solid transparent;
+    margin-left: -1px;
+  }
+  nav a:hover, nav a.active {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: rgba(0,229,160,0.04);
+  }
+
+  /* ─── MAIN ─── */
+  main {
+    padding: 3rem 4rem;
+    max-width: 900px;
+  }
+
+  section { margin-bottom: 4rem; scroll-margin-top: 100px; }
+
+  h1 {
+    font-size: 2.4rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    margin-bottom: 0.6rem;
+  }
+  h1 .hl { color: var(--accent); }
+  h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-bottom: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+  h2 .num {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 0.1rem 0.45rem;
+    border-radius: 3px;
+  }
+  h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--accent2);
+    margin: 1.5rem 0 0.7rem;
+    font-family: 'Space Mono', monospace;
+  }
+
+  p { color: #b0bcd0; margin-bottom: 1rem; font-size: 0.95rem; }
+  strong { color: var(--text); }
+
+  /* ─── INTRO BOX ─── */
+  .intro-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+    font-size: 0.9rem;
+    color: #b0bcd0;
+  }
+
+  /* ─── PILL TAGS ─── */
+  .tags { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; }
+  .tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 20px;
+    letter-spacing: 0.05em;
+  }
+  .tag.green { background: rgba(0,229,160,0.12); color: var(--accent); border: 1px solid rgba(0,229,160,0.25); }
+  .tag.blue  { background: rgba(77,159,255,0.12); color: var(--accent2); border: 1px solid rgba(77,159,255,0.25); }
+  .tag.red   { background: rgba(255,107,107,0.12); color: var(--accent3); border: 1px solid rgba(255,107,107,0.25); }
+  .tag.gold  { background: rgba(255,201,77,0.12); color: var(--accent4); border: 1px solid rgba(255,201,77,0.25); }
+
+  /* ─── CODE BLOCKS ─── */
+  .code-wrap {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 1rem 0 1.5rem;
+    overflow: hidden;
+  }
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.6rem 1rem;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+  .code-lang {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .copy-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    background: none;
+    border: 1px solid var(--border);
+    padding: 0.2rem 0.6rem;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.05em;
+  }
+  .copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+  pre {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.78rem;
+    line-height: 1.7;
+    padding: 1.2rem 1.5rem;
+    overflow-x: auto;
+    color: #c8d8f0;
+  }
+
+  /* Syntax highlighting */
+  .kw { color: #c084fc; }
+  .fn { color: #60a5fa; }
+  .st { color: #86efac; }
+  .cm { color: #4b5563; font-style: italic; }
+  .nu { color: #fb923c; }
+  .at { color: var(--accent4); }
+  .cl { color: #f9a8d4; }
+  .op { color: #94a3b8; }
+
+  /* ─── CONFIG BLOCK ─── */
+  .config-key { color: var(--accent2); }
+  .config-val { color: #86efac; }
+  .config-comment { color: #4b5563; font-style: italic; }
+
+  /* ─── FEATURE GRID ─── */
+  .feature-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+  .feature-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.2rem;
+    transition: border-color 0.2s;
+  }
+  .feature-card:hover { border-color: var(--accent2); }
+  .feature-card .icon {
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+  }
+  .feature-card h4 {
+    font-size: 0.9rem;
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+  }
+  .feature-card p {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin: 0;
+  }
+
+  /* ─── URL EXAMPLE ─── */
+  .url-block {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.8rem 1.2rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent2);
+    margin: 0.7rem 0;
+    word-break: break-all;
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+  }
+  .url-block::before {
+    content: 'GET';
+    color: var(--accent);
+    font-size: 0.6rem;
+    background: rgba(0,229,160,0.1);
+    border: 1px solid rgba(0,229,160,0.2);
+    padding: 0.1rem 0.4rem;
+    border-radius: 3px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* ─── CALLOUT ─── */
+  .callout {
+    border-radius: 6px;
+    padding: 1rem 1.2rem;
+    margin: 1rem 0;
+    font-size: 0.85rem;
+    display: flex;
+    gap: 0.8rem;
+  }
+  .callout.tip { background: rgba(0,229,160,0.07); border: 1px solid rgba(0,229,160,0.2); }
+  .callout.warn { background: rgba(255,201,77,0.07); border: 1px solid rgba(255,201,77,0.2); }
+  .callout.info { background: rgba(77,159,255,0.07); border: 1px solid rgba(77,159,255,0.2); }
+  .callout .icon { font-size: 1rem; flex-shrink: 0; }
+  .callout p { margin: 0; color: #b0bcd0; }
+
+  /* ─── TABLE ─── */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+    margin: 1rem 0 1.5rem;
+  }
+  th {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    padding: 0.5rem 0.8rem;
+    text-align: left;
+  }
+  td {
+    padding: 0.6rem 0.8rem;
+    border-bottom: 1px solid rgba(37,42,56,0.5);
+    color: #b0bcd0;
+    vertical-align: top;
+  }
+  td code {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent2);
+    background: rgba(77,159,255,0.08);
+    padding: 0.1rem 0.4rem;
+    border-radius: 3px;
+  }
+  td:first-child { color: var(--text); font-weight: 600; }
+
+  /* ─── DIVIDER ─── */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 2.5rem 0;
+  }
+
+  @media (max-width: 768px) {
+    .container { grid-template-columns: 1fr; }
+    nav { display: none; }
+    main { padding: 1.5rem; }
+    .feature-grid { grid-template-columns: 1fr; }
+    header { padding: 1.2rem 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="subtitle">OGC API · PostGIS · Python</div>
+    <div class="logo"><span>pygeoapi</span> <em>×</em> PostGIS</div>
+  </div>
+  <div style="margin-left:auto; font-family:'Space Mono',monospace; font-size:0.65rem; color:var(--muted); text-align:right; line-height:1.8;">
+    v0.21+ · OGC API – Features<br>PostgreSQL/PostGIS backend
+  </div>
+</header>
+
+<div class="container">
+
+  <nav id="sidenav">
+    <div class="nav-section">Overview</div>
+    <a href="#intro" class="active">What is pygeoapi</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#install">Installation</a>
+
+    <div class="nav-section">Configuration</div>
+    <a href="#config-server">Server config</a>
+    <a href="#config-postgis">PostGIS provider</a>
+    <a href="#config-options">Provider options</a>
+
+    <div class="nav-section">OGC API</div>
+    <a href="#endpoints">Key endpoints</a>
+    <a href="#querying">Querying features</a>
+    <a href="#spatial">Spatial filters</a>
+
+    <div class="nav-section">Python</div>
+    <a href="#python-client">Python client</a>
+    <a href="#python-postgis">Direct PostGIS</a>
+    <a href="#python-advanced">Advanced patterns</a>
+  </nav>
+
+  <main>
+
+    <!-- ═══════════════════════════════════ INTRO -->
+    <section id="intro">
+      <div class="tags">
+        <span class="tag green">OGC API</span>
+        <span class="tag blue">FastAPI / Flask</span>
+        <span class="tag gold">PostGIS</span>
+        <span class="tag red">Python</span>
+      </div>
+      <h1>pygeoapi<br><span class="hl">Field Manual</span></h1>
+      <p style="font-size:1rem; color:#b0bcd0; margin-bottom:2rem;">A complete reference for serving PostGIS building stock data via OGC API – Features, with Python client patterns and spatial filter recipes.</p>
+
+      <div class="intro-box">
+        <strong>pygeoapi</strong> is a Python server implementing the modern <strong>OGC API</strong> family (Features, Coverages, Maps, Processes, Tiles). It wraps your existing PostGIS tables in compliant REST+JSON endpoints with zero schema changes — perfect for the DBSM stack.
+      </div>
+
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="icon">🗄️</div>
+          <h4>PostGIS native</h4>
+          <p>Direct table/view connection via provider config. No extra ORM layer.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">🔍</div>
+          <h4>Spatial filters</h4>
+          <p>BBOX, CQL2 (simple/JSON), intersects, within — pushed down to PostGIS.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">🌐</div>
+          <h4>Standards compliant</h4>
+          <p>OGC API – Features Part 1 & 2. HTML + GeoJSON + JSON-FG out of the box.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">⚡</div>
+          <h4>Zero schema changes</h4>
+          <p>Serve existing tables directly. Works with any EPSG, auto-reprojects to CRS84.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════ ARCHITECTURE -->
+    <section id="architecture">
+      <h2><span class="num">01</span> Architecture</h2>
+      <p>pygeoapi sits between HTTP clients and your database. The <strong>provider</strong> system is the key abstraction — each dataset maps to a provider class that knows how to query the underlying store.</p>
+
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">text/ascii</span></div>
+        <pre>
+Client (browser / Python / QGIS)
+        │
+        ▼  HTTP GET /collections/{id}/items?...
+  ┌─────────────────────────────────────┐
+  │           pygeoapi                  │
+  │  ┌─────────────┐  ┌──────────────┐  │
+  │  │  OGC router │  │  CQL2 parser │  │
+  │  └──────┬──────┘  └──────┬───────┘  │
+  │         └────────┬────────┘          │
+  │          ┌───────▼───────┐           │
+  │          │ PostgreSQL    │           │
+  │          │ provider      │           │
+  │          └───────┬───────┘           │
+  └──────────────────┼──────────────────┘
+                     │ SQL + ST_* functions
+                     ▼
+              ┌─────────────┐
+              │  PostGIS    │
+              │  PostgreSQL │
+              └─────────────┘</pre>
+      </div>
+
+      <p>The PostgreSQL provider translates OGC filter parameters into <code>ST_Intersects</code>, <code>ST_Within</code>, and <code>WHERE</code> clauses automatically.</p>
+    </section>
+
+    <!-- ═══════════════════════════════════ INSTALL -->
+    <section id="install">
+      <h2><span class="num">02</span> Installation</h2>
+
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-lang">bash · conda</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <pre><span class="cm"># In your 'geo' conda env (Python 3.12 recommended for pygeoapi 0.22+)</span>
+mamba activate geo
+
+<span class="cm"># Core + PostgreSQL provider deps</span>
+pip install pygeoapi
+pip install psycopg2-binary  <span class="cm"># or psycopg[binary] for psycopg3</span>
+pip install pygeoapi[postgresql]  <span class="cm"># installs SQLAlchemy + GeoAlchemy2</span>
+
+<span class="cm"># Verify</span>
+pygeoapi --version</pre>
+      </div>
+
+      <div class="callout info">
+        <span class="icon">ℹ️</span>
+        <p>For the DBSM OpenShift deployment, use the official <code>geopython/pygeoapi</code> Docker image — it ships with all providers pre-installed.</p>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════ SERVER CONFIG -->
+    <section id="config-server">
+      <h2><span class="num">03</span> Server Configuration</h2>
+      <p>Everything lives in a single YAML file. The top-level keys define server identity; collections hold your datasets.</p>
+
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-lang">yaml · pygeoapi-config.yml</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <pre><span class="at">server</span>:
+  <span class="at">bind</span>:
+    <span class="at">host</span>: <span class="st">0.0.0.0</span>
+    <span class="at">port</span>: <span class="nu">5000</span>
+  <span class="at">url</span>: <span class="st">http://localhost:5000</span>
+  <span class="at">mimetype</span>: <span class="st">application/json; charset=UTF-8</span>
+  <span class="at">encoding</span>: <span class="st">utf-8</span>
+  <span class="at">gzip</span>: <span class="kw">true</span>
+  <span class="at">language</span>: <span class="st">en-US</span>
+  <span class="at">cors</span>: <span class="kw">true</span>       <span class="cm"># ← essential for MapLibre GL JS</span>
+  <span class="at">pretty_print</span>: <span class="kw">true</span>
+  <span class="at">limit</span>: <span class="nu">100</span>      <span class="cm"># default page size</span>
+  <span class="at">max_limit</span>: <span class="nu">10000</span>
+
+<span class="at">logging</span>:
+  <span class="at">level</span>: <span class="st">ERROR</span>
+
+<span class="at">metadata</span>:
+  <span class="at">identification</span>:
+    <span class="at">title</span>: <span class="st">DBSM API</span>
+    <span class="at">description</span>: <span class="st">Digital Building Stock Model — Europe</span>
+    <span class="at">keywords</span>: [buildings, europe, urban, postgis]
+    <span class="at">keywords_type</span>: <span class="st">theme</span>
+    <span class="at">terms_of_service</span>: <span class="st">https://jrc.ec.europa.eu</span>
+    <span class="at">url</span>: <span class="st">https://jrc.ec.europa.eu/en/research-topic/buildings</span>
+  <span class="at">license</span>:
+    <span class="at">name</span>: <span class="st">CC-BY 4.0</span>
+    <span class="at">url</span>: <span class="st">https://creativecommons.org/licenses/by/4.0/</span>
+  <span class="at">provider</span>:
+    <span class="at">name</span>: <span class="st">JRC — Joint Research Centre</span>
+    <span class="at">url</span>: <span class="st">https://ec.europa.eu/jrc</span>
+  <span class="at">contact</span>:
+    <span class="at">name</span>: <span class="st">Fabio</span>
+    <span class="at">email</span>: <span class="st">admin@jrc.ec.europa.eu</span></pre>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════ POSTGIS PROVIDER -->
+    <section id="config-postgis">
+      <h2><span class="num">04</span> PostGIS Provider Configuration</h2>
+      <p>Under the <code>resources</code> / <code>collections</code> key, each entry points to a PostGIS table or view via the <strong>PostgreSQL</strong> provider.</p>
+
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-lang">yaml · collections block</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <pre><span class="at">resources</span>:
+
+  <span class="at">buildings</span>:  <span class="cm"># collection ID → used in URL path</span>
+    <span class="at">type</span>: <span class="st">collection</span>
+    <span class="at">title</span>: <span class="st">DBSM Building Footprints</span>
+    <span class="at">description</span>: <span class="st">European building footprints (EPSG:3035)</span>
+    <span class="at">keywords</span>: [buildings, footprints, europe]
+    <span class="at">links</span>:
+      - <span class="at">type</span>: <span class="st">text/html</span>
+        <span class="at">rel</span>: <span class="st">canonical</span>
+        <span class="at">title</span>: <span class="st">JRC DBSM</span>
+        <span class="at">href</span>: <span class="st">https://jrc.ec.europa.eu</span>
+
+    <span class="at">extents</span>:
+      <span class="at">spatial</span>:
+        <span class="at">bbox</span>: [-31.3, 27.6, 45.0, 71.2]  <span class="cm"># WGS84 bbox — Europe</span>
+        <span class="at">crs</span>: <span class="st">http://www.opengis.net/def/crs/OGC/1.3/CRS84</span>
+      <span class="at">temporal</span>:
+        <span class="at">begin</span>: <span class="st">2020-01-01T00:00:00Z</span>
+        <span class="at">end</span>: <span class="kw">null</span>
+
+    <span class="at">providers</span>:
+      - <span class="at">type</span>: <span class="st">feature</span>
+        <span class="at">name</span>: <span class="st">PostgreSQL</span>
+        <span class="at">data</span>:
+          <span class="at">host</span>: <span class="st">localhost</span>       <span class="cm"># or OpenShift service name</span>
+          <span class="at">port</span>: <span class="nu">5432</span>
+          <span class="at">dbname</span>: <span class="st">dbsm</span>
+          <span class="at">user</span>: <span class="st">${PGUSER}</span>        <span class="cm"># env var injection</span>
+          <span class="at">password</span>: <span class="st">${PGPASSWORD}</span>
+          <span class="at">search_path</span>: [public, dbsm_schema]
+        <span class="at">id_field</span>: <span class="st">building_id</span>    <span class="cm"># unique row identifier</span>
+        <span class="at">table</span>: <span class="st">dbsm_buildings</span>    <span class="cm"># table or view name</span>
+        <span class="at">geom_field</span>: <span class="st">geom</span>         <span class="cm"># geometry column</span>
+        <span class="at">geometry</span>:
+          <span class="at">type</span>: <span class="st">Polygon</span>
+          <span class="at">srid</span>: <span class="nu">3035</span>             <span class="cm"># pygeoapi auto-reprojects to CRS84</span>
+        <span class="at">properties</span>:             <span class="cm"># whitelist columns (omit = all)</span>
+          - <span class="st">building_id</span>
+          - <span class="st">country_code</span>
+          - <span class="st">nuts3_code</span>
+          - <span class="st">height_m</span>
+          - <span class="st">floors</span>
+          - <span class="st">year_built</span>
+          - <span class="st">use_class</span>
+          - <span class="st">gfa_m2</span></pre>
+      </div>
+
+      <h3>// Serving a PostGIS VIEW</h3>
+      <p>Views work identically — useful for pre-joined or pre-filtered data:</p>
+
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-lang">yaml</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <pre><span class="at">residential_buildings</span>:
+  <span class="at">type</span>: <span class="st">collection</span>
+  <span class="at">title</span>: <span class="st">Residential Buildings only</span>
+  <span class="at">providers</span>:
+    - <span class="at">type</span>: <span class="st">feature</span>
+      <span class="at">name</span>: <span class="st">PostgreSQL</span>
+      <span class="at">data</span>:
+        <span class="at">host</span>: <span class="st">localhost</span>
+        <span class="at">dbname</span>: <span class="st">dbsm</span>
+        <span class="at">user</span>: <span class="st">${PGUSER}</span>
+        <span class="at">password</span>: <span class="st">${PGPASSWORD}</span>
+      <span class="at">id_field</span>: <span class="st">building_id</span>
+      <span class="at">table</span>: <span class="st">v_residential_buildings</span>  <span class="cm"># ← PostGIS view</span>
+      <span class="at">geom_field</span>: <span class="st">geom</span></pre>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════ PROVIDER OPTIONS -->
+    <section id="config-options">
+      <h2><span class="num">05</span> Provider Options Reference</h2>
+
+      <table>
+        <thead>
+          <tr><th>Key</th><th>Default</th><th>Description</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>table</td><td>—</td><td>Table or view name (schema-qualified if needed: <code>admin.lau</code>)</td></tr>
+          <tr><td>id_field</td><td>—</td><td>Primary key column. Used for <code>/items/{id}</code> lookups</td></tr>
+          <tr><td>geom_field</td><td>geom</td><td>Geometry column name</td></tr>
+          <tr><td>geometry.srid</td><td>4326</td><td>Native SRID. pygeoapi reprojects output to CRS84 automatically</td></tr>
+          <tr><td>properties</td><td>all cols</td><td>Whitelist of columns to expose. Omit sensitive fields here.</td></tr>
+          <tr><td>crs</td><td>CRS84</td><td>List of CRS URIs to advertise. Clients can request these.</td></tr>
+          <tr><td>options.connect_args</td><td>{}</td><td>SQLAlchemy engine kwargs, e.g. <code>sslmode: require</code></td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout tip">
+        <span class="icon">💡</span>
+        <p>Use <code>search_path</code> in the data block to expose tables in non-public schemas like <code>dbsm_schema</code> or <code>admin</code> without schema-qualifying every table name.</p>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════ ENDPOINTS -->
+    <section id="endpoints">
+      <h2><span class="num">06</span> Key OGC API Endpoints</h2>
+
+      <table>
+        <thead><tr><th>Endpoint</th><th>Returns</th></tr></thead>
+        <tbody>
+          <tr><td>/</td><td>Landing page (links to all sub-resources)</td></tr>
+          <tr><td>/conformance</td><td>OGC conformance classes supported</td></tr>
+          <tr><td>/collections</td><td>List of all collections (datasets)</td></tr>
+          <tr><td>/collections/{id}</td><td>Metadata, extents, links for one collection</td></tr>
+          <tr><td>/collections/{id}/items</td><td>GeoJSON FeatureCollection (paginated)</td></tr>
+          <tr><td>/collections/{id}/items/{fid}</td><td>Single GeoJSON Feature by ID</td></tr>
+          <tr><td>/collections/{id}/queryables</td><td>Filterable properties + CQL2 schema</td></tr>
+          <tr><td>/collections/{id}/schema</td><td>JSON Schema of the feature properties</td></tr>
+          <tr><td>/openapi</td><td>OpenAPI 3.0 spec for the whole API</td></tr>
+        </tbody>
+      </table>
+
+      <p>Start the server and test:</p>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-lang">bash</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <pre><span class="cm"># Start dev server</span>
+pygeoapi serve --config pygeoapi-config.yml
+
+<span class="cm"># Or with Flask (dev)</span>
+<span class="kw">export</span> PYGEOAPI_CONFIG=pygeoapi-config.yml
+<span class="kw">export</span> PYGEOAPI_OPENAPI=pygeoapi-openapi.yml
+pygeoapi openapi generate <span class="op">$</span>PYGEOAPI_CONFIG > <span class="op">$</span>PYGEOAPI_OPENAPI
+flask run --port 5000</pre>
+      </div>
+
+      <div class="url-block">http://localhost:5000/collections/buildings/items?limit=10&f=json</div>
+    </section>
+
+    <!-- ═══════════════════════════════════ QUERYING -->
+    <section id="querying">
+      <h2><span class="num">07</span> Querying Features</h2>
+      <p>The <code>/items</code> endpoint accepts standard OGC query parameters:</p>
+
+      <table>
+        <thead><tr><th>Parameter</th><th>Example</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>limit</td><td><code>limit=50</code></td><td>Max features per page (capped at max_limit)</td></tr>
+          <tr><td>offset</td><td><code>offset=100</code></td><td>Pagination cursor</td></tr>
+          <tr><td>bbox</td><td><code>bbox=12.3,41.8,12.6,42.0</code></td><td>WGS84 lon/lat — pushed to ST_Intersects</td></tr>
+          <tr><td>datetime</td><td><code>datetime=2020-01-01/..</code></td><td>Temporal filter (needs datetime field configured)</td></tr>
+          <tr><td>filter</td><td><code>filter=height_m > 20</code></td><td>CQL2-Text filter expression</td></tr>
+          <tr><td>filter-lang</td><td><code>filter-lang=cql2-text</code></td><td>cql2-text or cql2-json</td></tr>
+          <tr><td>properties</td><td><code>properties=building_id,height_m</code></td><td>Sparse fieldsets</td></tr>
+          <tr><td>sortby</td><td><code>sortby=+height_m</code></td><td>+ascending, -descending</td></tr>
+          <tr><td>f</td><td><code>f=json</code></td><td>json, html, jsonld, geojson</td></tr>
+        </tbody>
+      </table>
+
+      <h3>// URL examples</h3>
+
+      <div class="url-block">http://localhost:5000/collections/buildings/items?limit=100&offset=0&f=json</div>
+      <div class="url-block">http://localhost:5000/collections/buildings/items?bbox=12.3,41.8,12.6,42.0&limit=500</div>
+      <div class="url-block">http://localhost:5000/collections/buildings/items?filter=country_code='IT' AND height_m>30&filter-lang=cql2-text</div>
+      <div class="url-block">http://localhost:5000/collections/buildings/items?sortby=-height_m&limit=10</div>
+    </section>
+
+    <!-- ═══════════════════════════════════ SPATIAL FILTERS -->
+    <section id="spatial">
+      <h2><span class="num">08</span> Spatial Filters (CQL2)</h2>
+      <p>pygeoapi 0.16+ implements <strong>OGC API – Features Part 3 (Filtering)</strong> via CQL2. The PostgreSQL provider translates CQL2 expressions into PostGIS SQL, so spatial predicates run server-side with full index support.</p>
+
+      <h3>// BBOX filter (OGC standard)</h3>
+      <div class="url-block">http://localhost:5000/collections/buildings/items?bbox=12.35,41.85,12.55,41.95</div>
+
+      <div class="callout warn">
+        <span class="icon">⚠️</span>
+        <p>BBOX coordinates are always in WGS84 (lon,lat order) regardless of the native table CRS. pygeoapi reprojects internally to PostGIS EPSG:3035 before the spatial query.</p>
+      </div>
+
+      <h3>// CQL2-Text spatial predicates</h3>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-lang">text · CQL2-Text examples</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <pre><span class="cm"># Intersects a WKT polygon</span>
+S_INTERSECTS(geom, POLYGON((12.35 41.85, 12.55 41.85, 12.55 41.95, 12.35 41.95, 12.35 41.85)))
+
+<span class="cm"># Within a WKT polygon</span>
+S_WITHIN(geom, POLYGON((12.35 41.85, 12.55 41.85, 12.55 41.95, 12.35 41.95, 12.35 41.85)))
+
+<span class="cm"># Combine spatial + attribute</span>
+S_INTERSECTS(geom, POLYGON((12.35 41.85, 12.55 41.85, 12.55 41.95, 12.35 41.95, 12.35 41.85)))
+AND height_m > 20
+AND use_class = 'residential'</pre>
+      </div>
+
+      <div class="url-block">http://localhost:5000/collections/buildings/items?filter=S_INTERSECTS(geom,POLYGON((12.35 41.85, 12.55 41.85, 12.55 41.95, 12.35 41.95, 12.35 41.85)))&filter-lang=cql2-text</div>
+
+      <h3>// CQL2-JSON spatial predicates (POST body)</h3>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-lang">json · CQL2-JSON body</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <pre>{
+  <span class="at">"op"</span>: <span class="st">"s_intersects"</span>,
+  <span class="at">"args"</span>: [
+    { <span class="at">"property"</span>: <span class="st">"geom"</span> },
+    {
+      <span class="at">"type"</span>: <span class="st">"Polygon"</span>,
+      <span class="at">"coordinates"</span>: [[[<span class="nu">12.35</span>, <span class="nu">41.85</span>], [<span class="nu">12.55</span>, <span class="nu">41.85</span>],
+                         [<span class="nu">12.55</span>, <span class="nu">41.95</span>], [<span class="nu">12.35</span>, <span class="nu">41.95</span>],
+                         [<span class="nu">12.35</span>, <span class="nu">41.85</span>]]]
+    }
+  ]
+}</pre>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════ PYTHON CLIENT -->
+    <section id="python-client">
+      <h2><span class="num">09</span> Python Client Patterns</h2>
+      <p>Three approaches to consume pygeoapi from Python, ordered by abstraction level.</p>
+
+      <h3>// owslib (OGC-aware client)</h3>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-lang">python</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <pre><span class="kw">from</span> owslib.ogcapi.features <span class="kw">import</span> Features
+<span class="kw">import</span> geopandas <span class="kw">as</span> gpd
+
+<span class="cm"># ── Connect ──────────────────────────────────────────────</span>
+api = <span class="fn">Features</span>(<span class="st">'http://localhost:5000'</span>)
+
+<span class="cm"># ── Discover ─────────────────────────────────────────────</span>
+collections = api.<span class="fn">collections</span>()
+<span class="kw">for</span> col <span class="kw">in</span> collections[<span class="st">'collections'</span>]:
+    <span class="fn">print</span>(col[<span class="st">'id'</span>], <span class="st">'→'</span>, col[<span class="st">'title'</span>])
+
+<span class="cm"># ── Fetch all items (paginated) ──────────────────────────</span>
+col = api.<span class="fn">collection_items</span>(
+    <span class="st">'buildings'</span>,
+    limit=<span class="nu">1000</span>,
+    offset=<span class="nu">0</span>
+)
+gdf = gpd.<span class="fn">GeoDataFrame</span>.from_features(col[<span class="st">'features'</span>], crs=<span class="st">'EPSG:4326'</span>)
+<span class="fn">print</span>(gdf.<span class="fn">shape</span>)
+
+<span class="cm"># ── BBOX filter ──────────────────────────────────────────</span>
+<span class="cm"># Province of Rome approx. bbox (WGS84)</span>
+rome_bbox = [<span class="nu">11.9</span>, <span class="nu">41.5</span>, <span class="nu">13.2</span>, <span class="nu">42.3</span>]
+
+rome_features = api.<span class="fn">collection_items</span>(
+    <span class="st">'buildings'</span>,
+    bbox=rome_bbox,
+    limit=<span class="nu">5000</span>
+)
+gdf_rome = gpd.<span class="fn">GeoDataFrame</span>.from_features(
+    rome_features[<span class="st">'features'</span>], crs=<span class="st">'EPSG:4326'</span>
+)
+<span class="fn">print</span>(<span class="fn">f</span><span class="st">"Rome buildings: {len(gdf_rome)}"</span>)</pre>
+      </div>
+
+      <h3>// requests + GeoDataFrame (manual)</h3>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-lang">python</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <pre><span class="kw">import</span> requests
+<span class="kw">import</span> geopandas <span class="kw">as</span> gpd
+<span class="kw">from</span> io <span class="kw">import</span> StringIO
+<span class="kw">import</span> json
+
+BASE = <span class="st">'http://localhost:5000'</span>
+
+<span class="kw">def</span> <span class="fn">fetch_all_items</span>(collection: <span class="cl">str</span>, params: <span class="cl">dict</span> = {}) -> gpd.<span class="cl">GeoDataFrame</span>:
+    <span class="st">"""Paginate through all features of a pygeoapi collection."""</span>
+    features = []
+    offset = <span class="nu">0</span>
+    limit = <span class="nu">1000</span>
+
+    <span class="kw">while True</span>:
+        r = requests.<span class="fn">get</span>(
+            <span class="fn">f</span><span class="st">"{BASE}/collections/{collection}/items"</span>,
+            params={<span class="st">'f'</span>: <span class="st">'json'</span>, <span class="st">'limit'</span>: limit,
+                    <span class="st">'offset'</span>: offset, **params},
+            timeout=<span class="nu">30</span>
+        )
+        r.<span class="fn">raise_for_status</span>()
+        data = r.<span class="fn">json</span>()
+        features.<span class="fn">extend</span>(data[<span class="st">'features'</span>])
+
+        <span class="cm"># Follow 'next' link or stop</span>
+        next_link = <span class="fn">next</span>(
+            (lnk <span class="kw">for</span> lnk <span class="kw">in</span> data.<span class="fn">get</span>(<span class="st">'links'</span>, [])
+             <span class="kw">if</span> lnk[<span class="st">'rel'</span>] == <span class="st">'next'</span>), <span class="kw">None</span>
+        )
+        <span class="kw">if not</span> next_link <span class="kw">or</span> <span class="fn">len</span>(data[<span class="st">'features'</span>]) < limit:
+            <span class="kw">break</span>
+        offset += limit
+
+    <span class="kw">return</span> gpd.<span class="fn">GeoDataFrame</span>.from_features(features, crs=<span class="st">'EPSG:4326'</span>)
+
+
+<span class="cm"># Usage</span>
+gdf = <span class="fn">fetch_all_items</span>(<span class="st">'buildings'</span>, {
+    <span class="st">'bbox'</span>: <span class="st">'12.35,41.85,12.55,41.95'</span>,
+    <span class="st">'properties'</span>: <span class="st">'building_id,height_m,use_class'</span>
+})
+<span class="fn">print</span>(gdf[<span class="st">'height_m'</span>].<span class="fn">describe</span>())</pre>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════ DIRECT POSTGIS -->
+    <section id="python-postgis">
+      <h2><span class="num">10</span> Direct PostGIS Spatial Queries</h2>
+      <p>When you need more control than the OGC API exposes, query PostGIS directly with psycopg2 + GeoPandas — the same patterns pygeoapi uses internally.</p>
+
+      <h3>// Connection helper</h3>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-lang">python</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <pre><span class="kw">import</span> os
+<span class="kw">import</span> geopandas <span class="kw">as</span> gpd
+<span class="kw">from</span> sqlalchemy <span class="kw">import</span> create_engine, text
+
+<span class="kw">def</span> <span class="fn">get_engine</span>():
+    dsn = (
+        <span class="fn">f</span><span class="st">"postgresql+psycopg2://"</span>
+        <span class="fn">f</span><span class="st">"{os.environ['PGUSER']}:{os.environ['PGPASSWORD']}"</span>
+        <span class="fn">f</span><span class="st">"@{os.environ.get('PGHOST','localhost')}:5432"</span>
+        <span class="fn">f</span><span class="st">"/{os.environ.get('PGDATABASE','dbsm')}"</span>
+    )
+    <span class="kw">return</span> <span class="fn">create_engine</span>(dsn, pool_pre_ping=<span class="kw">True</span>)
+
+engine = <span class="fn">get_engine</span>()</pre>
+      </div>
+
+      <h3>// BBOX spatial query (ST_Intersects)</h3>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-lang">python</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <pre><span class="kw">def</span> <span class="fn">query_buildings_bbox</span>(
+    minx: <span class="cl">float</span>, miny: <span class="cl">float</span>, maxx: <span class="cl">float</span>, maxy: <span class="cl">float</span>,
+    srid: <span class="cl">int</span> = <span class="nu">4326</span>,
+    target_srid: <span class="cl">int</span> = <span class="nu">3035</span>
+) -> gpd.<span class="cl">GeoDataFrame</span>:
+    <span class="st">"""
+    Query buildings intersecting a bounding box.
+    Input coords in WGS84 (4326), returns EPSG:3035.
+    """</span>
+    sql = <span class="st">"""
+        SELECT
+            b.building_id,
+            b.country_code,
+            b.height_m,
+            b.use_class,
+            b.gfa_m2,
+            b.geom
+        FROM dbsm_buildings b
+        WHERE ST_Intersects(
+            b.geom,
+            ST_Transform(
+                ST_MakeEnvelope(:minx, :miny, :maxx, :maxy, :srid),
+                :target_srid
+            )
+        )
+    """</span>
+    <span class="kw">return</span> gpd.<span class="fn">read_postgis</span>(
+        sql, engine,
+        geom_col=<span class="st">'geom'</span>,
+        crs=<span class="fn">f</span><span class="st">'EPSG:{target_srid}'</span>,
+        params={<span class="st">'minx'</span>: minx, <span class="st">'miny'</span>: miny,
+                <span class="st">'maxx'</span>: maxx, <span class="st">'maxy'</span>: maxy,
+                <span class="st">'srid'</span>: srid, <span class="st">'target_srid'</span>: target_srid}
+    )
+
+<span class="cm"># Query Province of Rome</span>
+gdf = <span class="fn">query_buildings_bbox</span>(<span class="nu">11.9</span>, <span class="nu">41.5</span>, <span class="nu">13.2</span>, <span class="nu">42.3</span>)
+<span class="fn">print</span>(<span class="fn">f</span><span class="st">"{len(gdf):,} buildings found"</span>)</pre>
+      </div>
+
+      <h3>// Within polygon (ST_Within)</h3>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-lang">python</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <pre><span class="kw">from</span> shapely.geometry <span class="kw">import</span> mapping
+<span class="kw">import</span> json
+
+<span class="kw">def</span> <span class="fn">query_buildings_within</span>(
+    polygon_wkt: <span class="cl">str</span>,
+    input_srid: <span class="cl">int</span> = <span class="nu">4326</span>
+) -> gpd.<span class="cl">GeoDataFrame</span>:
+    <span class="st">"""
+    Return buildings whose centroids are WITHIN a polygon.
+    polygon_wkt: WKT string, e.g. from a municipality boundary.
+    """</span>
+    sql = <span class="st">"""
+        SELECT
+            b.building_id,
+            b.nuts3_code,
+            b.height_m,
+            b.year_built,
+            b.geom,
+            ST_Area(b.geom) AS footprint_m2
+        FROM dbsm_buildings b
+        WHERE ST_Within(
+            ST_Centroid(b.geom),
+            ST_Transform(
+                ST_GeomFromText(:wkt, :srid),
+                3035
+            )
+        )
+        ORDER BY footprint_m2 DESC
+    """</span>
+    <span class="kw">return</span> gpd.<span class="fn">read_postgis</span>(
+        sql, engine, geom_col=<span class="st">'geom'</span>, crs=<span class="st">'EPSG:3035'</span>,
+        params={<span class="st">'wkt'</span>: polygon_wkt, <span class="st">'srid'</span>: input_srid}
+    )
+
+<span class="cm"># Example: municipality polygon from LAU table</span>
+<span class="kw">with</span> engine.<span class="fn">connect</span>() <span class="kw">as</span> conn:
+    result = conn.<span class="fn">execute</span>(<span class="fn">text</span>(
+        <span class="st">"SELECT ST_AsText(ST_Transform(geom, 4326)) FROM admin.lau WHERE lau_name = 'Roma'"</span>
+    ))
+    roma_wkt = result.<span class="fn">scalar</span>()
+
+gdf_roma = <span class="fn">query_buildings_within</span>(roma_wkt)
+<span class="fn">print</span>(<span class="fn">f</span><span class="st">"Buildings in Roma municipality: {len(gdf_roma):,}"</span>)</pre>
+      </div>
+
+      <h3>// Spatial join with admin boundaries</h3>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-lang">python</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <pre><span class="kw">def</span> <span class="fn">buildings_by_nuts3</span>(nuts3_code: <span class="cl">str</span>) -> gpd.<span class="cl">GeoDataFrame</span>:
+    <span class="st">"""Join buildings to NUTS3 boundaries server-side (no data download)."""</span>
+    sql = <span class="st">"""
+        SELECT
+            b.building_id,
+            b.height_m,
+            b.use_class,
+            b.gfa_m2,
+            n.nuts_name,
+            b.geom
+        FROM dbsm_buildings b
+        JOIN admin.nuts3 n
+          ON ST_Intersects(b.geom, n.geom)
+         AND n.nuts_id = :nuts3_code
+    """</span>
+    <span class="kw">return</span> gpd.<span class="fn">read_postgis</span>(
+        sql, engine, geom_col=<span class="st">'geom'</span>, crs=<span class="st">'EPSG:3035'</span>,
+        params={<span class="st">'nuts3_code'</span>: nuts3_code}
+    )
+
+<span class="cm"># Province of Rome</span>
+gdf_prov = <span class="fn">buildings_by_nuts3</span>(<span class="st">'ITE43'</span>)
+
+<span class="cm"># Summary stats</span>
+<span class="fn">print</span>(gdf_prov.<span class="fn">groupby</span>(<span class="st">'use_class'</span>)[<span class="st">'gfa_m2'</span>].<span class="fn">agg</span>([<span class="st">'count'</span>, <span class="st">'sum'</span>]))</pre>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════ ADVANCED -->
+    <section id="python-advanced">
+      <h2><span class="num">11</span> Advanced Patterns</h2>
+
+      <h3>// CQL2 filter via Python requests</h3>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-lang">python</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <pre><span class="kw">import</span> requests
+<span class="kw">import</span> geopandas <span class="kw">as</span> gpd
+<span class="kw">import</span> json
+
+BASE = <span class="st">'http://localhost:5000'</span>
+
+<span class="cm"># ── CQL2-JSON spatial + attribute filter ─────────────────</span>
+cql2_filter = {
+    <span class="st">"op"</span>: <span class="st">"and"</span>,
+    <span class="st">"args"</span>: [
+        {
+            <span class="st">"op"</span>: <span class="st">"s_intersects"</span>,
+            <span class="st">"args"</span>: [
+                {<span class="st">"property"</span>: <span class="st">"geom"</span>},
+                {
+                    <span class="st">"type"</span>: <span class="st">"Polygon"</span>,
+                    <span class="st">"coordinates"</span>: [[[<span class="nu">12.35</span>,<span class="nu">41.85</span>],[<span class="nu">12.55</span>,<span class="nu">41.85</span>],
+                                       [<span class="nu">12.55</span>,<span class="nu">41.95</span>],[<span class="nu">12.35</span>,<span class="nu">41.95</span>],
+                                       [<span class="nu">12.35</span>,<span class="nu">41.85</span>]]]
+                }
+            ]
+        },
+        {
+            <span class="st">"op"</span>: <span class="st">"gt"</span>,
+            <span class="st">"args"</span>: [{<span class="st">"property"</span>: <span class="st">"height_m"</span>}, <span class="nu">20</span>]
+        },
+        {
+            <span class="st">"op"</span>: <span class="st">"="</span>,
+            <span class="st">"args"</span>: [{<span class="st">"property"</span>: <span class="st">"use_class"</span>}, <span class="st">"residential"</span>]
+        }
+    ]
+}
+
+resp = requests.<span class="fn">get</span>(
+    <span class="fn">f</span><span class="st">"{BASE}/collections/buildings/items"</span>,
+    params={
+        <span class="st">'filter'</span>: json.<span class="fn">dumps</span>(cql2_filter),
+        <span class="st">'filter-lang'</span>: <span class="st">'cql2-json'</span>,
+        <span class="st">'limit'</span>: <span class="nu">2000</span>,
+        <span class="st">'f'</span>: <span class="st">'json'</span>
+    }
+)
+gdf = gpd.<span class="fn">GeoDataFrame</span>.from_features(
+    resp.<span class="fn">json</span>()[<span class="st">'features'</span>], crs=<span class="st">'EPSG:4326'</span>
+)
+<span class="fn">print</span>(<span class="fn">f</span><span class="st">"Tall residential in Rome centre: {len(gdf)}"</span>)</pre>
+      </div>
+
+      <h3>// Write pygeoapi config programmatically</h3>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-lang">python</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <pre><span class="kw">import</span> yaml
+<span class="kw">import</span> psycopg2
+
+<span class="kw">def</span> <span class="fn">introspect_and_generate_config</span>(
+    dbname: <span class="cl">str</span>,
+    schema: <span class="cl">str</span>,
+    geom_col: <span class="cl">str</span> = <span class="st">'geom'</span>
+) -> <span class="cl">dict</span>:
+    <span class="st">"""Auto-generate pygeoapi resource config from PostGIS tables."""</span>
+    conn = psycopg2.<span class="fn">connect</span>(
+        dbname=dbname, host=<span class="st">'localhost'</span>,
+        user=os.environ[<span class="st">'PGUSER'</span>], password=os.environ[<span class="st">'PGPASSWORD'</span>]
+    )
+    cur = conn.<span class="fn">cursor</span>()
+
+    <span class="cm"># Find all tables with a geometry column</span>
+    cur.<span class="fn">execute</span>(<span class="st">"""
+        SELECT f_table_name, srid, type
+        FROM geometry_columns
+        WHERE f_table_schema = %s
+          AND f_geometry_column = %s
+        ORDER BY f_table_name
+    """</span>, (schema, geom_col))
+
+    resources = {}
+    <span class="kw">for</span> table, srid, geom_type <span class="kw">in</span> cur.<span class="fn">fetchall</span>():
+        col_id = table.<span class="fn">replace</span>(<span class="st">'dbsm_'</span>, <span class="st">''</span>)  <span class="cm"># strip prefix for clean URL</span>
+        resources[col_id] = {
+            <span class="st">'type'</span>: <span class="st">'collection'</span>,
+            <span class="st">'title'</span>: col_id.<span class="fn">replace</span>(<span class="st">'_'</span>, <span class="st">' '</span>).<span class="fn">title</span>(),
+            <span class="st">'providers'</span>: [{
+                <span class="st">'type'</span>: <span class="st">'feature'</span>,
+                <span class="st">'name'</span>: <span class="st">'PostgreSQL'</span>,
+                <span class="st">'data'</span>: {
+                    <span class="st">'host'</span>: <span class="st">'localhost'</span>, <span class="st">'dbname'</span>: dbname,
+                    <span class="st">'user'</span>: <span class="st">'${PGUSER}'</span>, <span class="st">'password'</span>: <span class="st">'${PGPASSWORD}'</span>,
+                    <span class="st">'search_path'</span>: [schema]
+                },
+                <span class="st">'id_field'</span>: <span class="st">'id'</span>,
+                <span class="st">'table'</span>: table,
+                <span class="st">'geom_field'</span>: geom_col,
+                <span class="st">'geometry'</span>: {<span class="st">'type'</span>: geom_type, <span class="st">'srid'</span>: srid <span class="kw">or</span> <span class="nu">4326</span>}
+            }]
+        }
+
+    conn.<span class="fn">close</span>()
+    <span class="kw">return</span> resources
+
+<span class="cm"># Generate and save</span>
+resources = <span class="fn">introspect_and_generate_config</span>(<span class="st">'dbsm'</span>, <span class="st">'public'</span>)
+<span class="kw">with</span> <span class="fn">open</span>(<span class="st">'auto-config.yml'</span>, <span class="st">'w'</span>) <span class="kw">as</span> f:
+    yaml.<span class="fn">dump</span>({<span class="st">'resources'</span>: resources}, f, default_flow_style=<span class="kw">False</span>)</pre>
+      </div>
+
+      <h3>// Run pygeoapi from Python (embedded)</h3>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-lang">python</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <pre><span class="kw">from</span> pygeoapi.app <span class="kw">import</span> app  <span class="cm"># Flask app object</span>
+<span class="kw">import</span> os
+
+os.environ[<span class="st">'PYGEOAPI_CONFIG'</span>] = <span class="st">'pygeoapi-config.yml'</span>
+os.environ[<span class="st">'PYGEOAPI_OPENAPI'</span>] = <span class="st">'pygeoapi-openapi.yml'</span>
+
+<span class="cm"># Mount inside a FastAPI app with ASGI bridge</span>
+<span class="kw">from</span> fastapi <span class="kw">import</span> FastAPI
+<span class="kw">from</span> a2wsgi <span class="kw">import</span> WSGIMiddleware
+
+main_app = <span class="fn">FastAPI</span>()
+main_app.<span class="fn">mount</span>(<span class="st">'/ogc'</span>, <span class="fn">WSGIMiddleware</span>(app))
+
+<span class="cm"># Your DBSM FastAPI routes continue as normal</span>
+<span class="at">@main_app.get</span>(<span class="st">'/health'</span>)
+<span class="kw">async def</span> <span class="fn">health</span>():
+    <span class="kw">return</span> {<span class="st">'status'</span>: <span class="st">'ok'</span>}</pre>
+      </div>
+
+      <div class="callout tip">
+        <span class="icon">💡</span>
+        <p>This pattern lets you embed the OGC API under <code>/ogc</code> of your existing DBSM FastAPI app — same OpenShift deployment, two APIs side by side.</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  function copyCode(btn) {
+    const pre = btn.closest('.code-wrap').querySelector('pre');
+    const text = pre.innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = 'copied!';
+      btn.style.color = 'var(--accent)';
+      btn.style.borderColor = 'var(--accent)';
+      setTimeout(() => {
+        btn.textContent = 'copy';
+        btn.style.color = '';
+        btn.style.borderColor = '';
+      }, 1800);
+    });
+  }
+
+  // Active nav link on scroll
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('nav a');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(a => a.classList.remove('active'));
+        const active = document.querySelector(`nav a[href="#${entry.target.id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>
