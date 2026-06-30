@@ -45,13 +45,21 @@ function Stop-Services {
 }
 
 function Get-ServicesStatus {
+    $Ports = @{
+        "pg_tileserv_job"    = "7800"
+        "pg_featureserv_job" = "9000"
+        "pygeoapi_job"       = "5000"
+        "viewer_job"         = "8081"
+    }
+
     Write-Host "`nService Jobs Status:" -ForegroundColor Cyan
     Write-Host "--------------------" -ForegroundColor Cyan
     foreach ($jobName in $JobNames) {
         $job = Get-Job -Name $jobName -ErrorAction SilentlyContinue
+        $port = $Ports[$jobName]
         if ($job) {
             $color = if ($job.State -eq "Running") { "Green" } else { "Red" }
-            Write-Host ("{0,-20} : {1}" -f $jobName, $job.State) -ForegroundColor $color
+            Write-Host ("{0,-20} : {1,-7} (Port: {2})" -f $jobName, $job.State, $port) -ForegroundColor $color
         } else {
             Write-Host ("{0,-20} : Stopped / Not Running" -f $jobName) -ForegroundColor Red
         }

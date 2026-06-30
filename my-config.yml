@@ -13,8 +13,8 @@ server:
         url: https://tile.openstreetmap.org/{z}/{x}/{y}.png
         attribution: '&copy; <a href="https://openstreetmap.org/copyright">OpenStreetMap contributors</a>'
     limits:
-        default_items: 10
-        max_items: 100
+        default_items: 100
+        max_items: 10000
 
 logging:
     level: ERROR
@@ -50,35 +50,34 @@ x-postgresql-connection: &pg_conn
     search_path: [public]
 
 x-statistics-connection: &stats_conn
-    <<: *pg_conn        # inherit everything from pg_conn
-    search_path: [dbsm_stats]     # override only search_path
+    <<: *pg_conn # inherit everything from pg_conn
+    search_path: [dbsm_stats] # override only search_path
 
 resources:
-    dbsm_cyprus:                        # collection id — appears in the URL
-            type: collection
-            title: Cyprus
-            description: Cypriot buildings
-            keywords:
-                - buildings
-            links:
-               - rel: http://www.opengis.net/def/rel/ogc/1.0/tiled-features
-                 type: application/vnd.mapbox-vector-tile
-                 title: Malta Vector Tiles (pg_tileserv)
-                 href: http://localhost:7800/public.dbsm_malta/{z}/{x}/{y}.pbf
-                 hreflang: en-US
-            extents:
-                spatial:
-                    bbox: [32.26, 34.57, 34.0, 35.17]  # tighten this to your data extent
-                    crs: http://www.opengis.net/def/crs/OGC/1.3/CRS84
-            providers:
-                - type: feature
-                  name: PostgreSQL
-                  data: *pg_conn
-                  table: dbsm_cyprus     # exact table name in PostgreSQL
-                  id_field: unique_id             # your primary key column
-                  geom_field: geom     # your geometry column name
-                  storage_crs: http://www.opengis.net/def/crs/EPSG/0/3035
-    dbsm_malta:                        # collection id — appears in the URL
+    dbsm_cyprus: # collection id — appears in the URL
+        type: collection
+        title: Cyprus
+        description: Cypriot buildings
+        keywords:
+            - buildings
+        links:
+            - rel: http://www.opengis.net/def/rel/ogc/1.0/tiled-features
+              type: application/vnd.mapbox-vector-tile
+              title: Malta Vector Tiles (pg_tileserv)
+              href: http://localhost:7800/public.dbsm_malta/{z}/{x}/{y}.pbf
+              hreflang: en-US
+        extents:
+            spatial:
+                bbox: [32.26, 34.57, 34.0, 35.17] # tighten this to your data extent
+                crs: http://www.opengis.net/def/crs/OGC/1.3/CRS84
+        providers:
+            - type: feature
+              name: PostgreSQL
+              data: *pg_conn
+              table: dbsm_cyprus_wgs84 # exact table name in PostgreSQL
+              id_field: unique_id # your primary key column
+              geom_field: geom_wgs84 # your geometry column name
+    dbsm_malta: # collection id — appears in the URL
         type: collection
         title: Malta
         description: Malta buildings
@@ -92,17 +91,16 @@ resources:
               hreflang: en-US
         extents:
             spatial:
-                bbox: [14.18, 35.80, 14.58, 36.09]  # tighten this to your data extent
+                bbox: [14.18, 35.80, 14.58, 36.09] # tighten this to your data extent
                 crs: http://www.opengis.net/def/crs/OGC/1.3/CRS84
         providers:
             - type: feature
               name: PostgreSQL
               data: *pg_conn
-              table: dbsm_malta     # exact table name in PostgreSQL
-              id_field: unique_id             # your primary key column
-              geom_field: geom     # your geometry column name
-              storage_crs: http://www.opengis.net/def/crs/EPSG/0/3035
-    dbsm_austria:                        # collection id — appears in the URL
+              table: dbsm_malta_wgs84 # exact table name in PostgreSQL
+              id_field: unique_id # your primary key column
+              geom_field: geom_wgs84 # your geometry column name
+    dbsm_austria: # collection id — appears in the URL
         type: collection
         title: Austria
         description: Austrian buildings
@@ -116,17 +114,16 @@ resources:
               hreflang: en-US
         extents:
             spatial:
-                bbox: [9.48, 46.43, 16.98, 49.04]  # tighten this to your data extent
+                bbox: [9.48, 46.43, 16.98, 49.04] # tighten this to your data extent
                 crs: http://www.opengis.net/def/crs/OGC/1.3/CRS84
         providers:
             - type: feature
               name: PostgreSQL
               data: *pg_conn
-              table: dbsm_austria     # exact table name in PostgreSQL
-              id_field: unique_id             # your primary key column
-              geom_field: geom     # your geometry column name
-              storage_crs: http://www.opengis.net/def/crs/EPSG/0/3035
-    country_stats:                        # collection id — appears in the URL
+              table: dbsm_austria_wgs84 # exact table name in PostgreSQL
+              id_field: unique_id # your primary key column
+              geom_field: geom_wgs84 # your geometry column name
+    country_stats: # collection id — appears in the URL
         type: collection
         title: Statistics
         description: Country statistics
@@ -136,11 +133,35 @@ resources:
         links: []
         extents:
             spatial:
-                bbox: [-180,-90,180,90]  # tighten this to your data extent
+                bbox: [-180, -90, 180, 90] # tighten this to your data extent
                 crs: http://www.opengis.net/def/crs/OGC/1.3/CRS84
         providers:
             - type: record
               name: PostgreSQL
               data: *stats_conn
-              table: country_stats     # exact table name in PostgreSQL
-              id_field: id             # your primary key column              
+              table: country_stats # exact table name in PostgreSQL
+              id_field: id # your primary key column
+    mini_rome_fgb:
+        type: collection
+        title: Rome (FlatGeobuf)
+        description: Mini Rome data served via FlatGeobuf provider
+        keywords:
+            - buildings
+            - rome
+            - flatgeobuf
+        crs:
+            - http://www.opengis.net/def/crs/OGC/1.3/CRS84
+            - http://www.opengis.net/def/crs/EPSG/0/3035
+        links: []
+        extents:
+            spatial:
+                bbox: [12.2, 41.6, 12.8, 42.1] # Rough bounding box of Rome in WGS84
+                crs: http://www.opengis.net/def/crs/OGC/1.3/CRS84
+        providers:
+            - type: feature
+              name: OGR
+              data:
+                  source_type: FlatGeobuf
+                  source: ./mini_rome.fgb
+              id_field: id
+              layer: mini_rome

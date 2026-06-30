@@ -1,0 +1,20 @@
+# Data files
+*.fgb
+*.geojson
+*.shp
+*.shx
+*.dbf
+*.prj
+*.sqlite
+*.gpkg
+*.q*
+
+# Log files
+*.log
+logs/
+
+# Auto-generated OpenAPI spec
+my-openapi.yml
+
+# Temporary backups
+*copy.yml

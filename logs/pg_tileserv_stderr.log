@@ -1,8 +1,0 @@
-time="2026-06-05T16:26:47+02:00" level=info msg="pg_tileserv latest"
-time="2026-06-05T16:26:47+02:00" level=info msg="Run with --help parameter for commandline options"
-time="2026-06-05T16:26:47+02:00" level=info msg="Using database connection info from environment variable DATABASE_URL"
-time="2026-06-05T16:26:47+02:00" level=info msg="Serving HTTP  at http://0.0.0.0:7800/"
-time="2026-06-05T16:26:47+02:00" level=info msg="Serving HTTPS at http://0.0.0.0:7801/"
-time="2026-06-05T16:26:47+02:00" level=info msg="Using CoordinateSystem.SRID 3857 with bounds [-2.00375083427892e+07, -2.00375083427892e+07, 2.00375083427892e+07, 2.00375083427892e+07]"
-time="2026-06-05T16:26:47+02:00" level=info msg="Connected as 'postgres' to 'dbsm' @ 'localhost'"
-time="2026-06-05T16:26:47+02:00" level=info msg="Serving HTTP  at 0.0.0.0:7800"

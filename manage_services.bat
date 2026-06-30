@@ -33,16 +33,16 @@ echo.
 echo Service Jobs Status:
 echo --------------------
 tasklist /FI "WINDOWTITLE eq pg_tileserv_job*" | find /I "cmd.exe" >nul
-if %errorlevel%==0 (echo pg_tileserv_job    : Running) else (echo pg_tileserv_job    : Stopped)
+if %errorlevel%==0 (echo pg_tileserv_job    : Running ^(Port 7800^)) else (echo pg_tileserv_job    : Stopped)
 
 tasklist /FI "WINDOWTITLE eq pg_featureserv_job*" | find /I "cmd.exe" >nul
-if %errorlevel%==0 (echo pg_featureserv_job : Running) else (echo pg_featureserv_job : Stopped)
+if %errorlevel%==0 (echo pg_featureserv_job : Running ^(Port 9000^)) else (echo pg_featureserv_job : Stopped)
 
 tasklist /FI "WINDOWTITLE eq pygeoapi_job*" | find /I "cmd.exe" >nul
-if %errorlevel%==0 (echo pygeoapi_job       : Running) else (echo pygeoapi_job       : Stopped)
+if %errorlevel%==0 (echo pygeoapi_job       : Running ^(Port 5000^)) else (echo pygeoapi_job       : Stopped)
 
 tasklist /FI "WINDOWTITLE eq viewer_job*" | find /I "cmd.exe" >nul
-if %errorlevel%==0 (echo viewer_job         : Running) else (echo viewer_job         : Stopped)
+if %errorlevel%==0 (echo viewer_job         : Running ^(Port 8081^)) else (echo viewer_job         : Stopped)
 echo.
 exit /b 0
 

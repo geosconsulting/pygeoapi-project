@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pure FlatGeobuf Streaming Viewer</title>
+    <!-- MapLibre GL JS -->
+    <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+    <link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
+    
+    <!-- FlatGeobuf Library -->
+    <script src="https://unpkg.com/flatgeobuf@3.31.0/dist/flatgeobuf-geojson.min.js"></script>
+
+    <style>
+        body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        #map { position: absolute; top: 0; bottom: 0; width: 100%; }
+        #panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            z-index: 1;
+            backdrop-filter: blur(10px);
+            max-width: 320px;
+        }
+        h1 { margin-top: 0; font-size: 1.5rem; color: #333; }
+        p { color: #666; font-size: 0.95rem; line-height: 1.5; }
+        #status { font-weight: bold; color: #0099ff; margin-top: 10px; display: block; }
+        .badge {
+            display: inline-block;
+            background: #e2e8f0;
+            color: #475569;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-right: 5px;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="panel">
+    <h1>Rome Architecture</h1>
+    <p>This map bypasses pygeoapi completely. It streams the <b>.fgb</b> binary file dynamically directly from a simple web server using HTTP Range Requests!</p>
+    <div class="tags">
+        <span class="badge">Static Hosting</span>
+        <span class="badge">FlatGeobuf JS</span>
+        <span class="badge">Streaming</span>
+    </div>
+    <span id="status">Waiting to load...</span>
+</div>
+
+<div id="map"></div>
+
+<script>
+    // Initialize the map exactly at the data centroid
+    const map = new maplibregl.Map({
+        container: 'map',
+        style: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+        center: [12.5325, 41.8963], 
+        zoom: 13,
+        pitch: 45 // 3D perspective
+    });
+
+    map.on('load', async () => {
+        // Prepare an empty GeoJSON source
+        map.addSource('rome-buildings', {
+            type: 'geojson',
+            data: { type: 'FeatureCollection', features: [] }
+        });
+
+        // Add 3D extrusion layer
+        map.addLayer({
+            id: 'rome-buildings-layer',
+            type: 'fill-extrusion', 
+            source: 'rome-buildings',
+            paint: {
+                'fill-extrusion-color': '#0099ff',
+                // Extrude based on height. If height is missing or invalid, default to 15m
+                'fill-extrusion-height': ['coalesce', ['to-number', ['get', 'height']], 15],
+                'fill-extrusion-base': 0,
+                'fill-extrusion-opacity': 0.8
+            }
+        });
+
+        const statusEl = document.getElementById('status');
+        statusEl.innerText = "Initiating FlatGeobuf stream...";
+
+        try {
+            // MAGIC HAPPENS HERE:
+            // Fetch the binary file. Because it's on the same server, no CORS issues!
+            const response = await fetch('/mini_rome.fgb');
+            
+            // Pass the streaming response body directly to the FlatGeobuf parser
+            const iter = flatgeobuf.deserialize(response.body);
+
+            let features = [];
+            
+            // As the binary chunks arrive over the network, they are parsed into GeoJSON features
+            for await (let feature of iter) {
+                features.push(feature);
+                
+                // Every 500 features, update the map so you can visually see the streaming!
+                if (features.length % 500 === 0) {
+                    map.getSource('rome-buildings').setData({
+                        type: 'FeatureCollection',
+                        features: features
+                    });
+                    statusEl.innerText = `Streaming... (${features.length} loaded)`;
+                }
+            }
+            
+            // Final update once the stream completes
+            map.getSource('rome-buildings').setData({
+                type: 'FeatureCollection',
+                features: features
+            });
+            statusEl.innerText = `Complete! Streamed ${features.length} buildings.`;
+            statusEl.style.color = '#10b981'; // Green
+
+        } catch (e) {
+            console.error(e);
+            statusEl.innerText = "Error loading stream. See console.";
+            statusEl.style.color = 'red';
+        }
+    });
+</script>
+
+</body>
+</html>
